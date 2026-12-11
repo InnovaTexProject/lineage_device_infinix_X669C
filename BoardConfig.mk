@@ -87,6 +87,8 @@ BOARD_SUPER_PARTITION_GROUPS := infinix_dynamic_partitions
 BOARD_INFINIX_DYNAMIC_PARTITIONS_PARTITION_LIST := system system_ext product vendor odm
 BOARD_INFINIX_DYNAMIC_PARTITIONS_SIZE := 6969868288 # super size - 4MiB metadata overhead
 
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := $(DEVICE_PATH)/compatibility_matrix.xml
+
 # InnovaTex: kernel modules go to system partition (consistent file_list + systemimage dep on kernel target)
 NEED_KERNEL_MODULE_SYSTEM := true
 
