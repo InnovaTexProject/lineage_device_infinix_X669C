@@ -1002,7 +1002,6 @@ vendor/etc/security/cacerts/76579174.0
 vendor/etc/security/cacerts/7892ad52.0
 vendor/etc/security/cacerts/7a7c655d.0
 vendor/etc/security/cacerts/7a819ef2.0
-vendor/etc/security/cacerts/7c302982.0
 vendor/etc/security/cacerts/81b9768f.0
 vendor/etc/security/cacerts/82223c44.0
 vendor/etc/security/cacerts/83e9984f.0
@@ -1043,17 +1042,14 @@ vendor/etc/security/cacerts/bc3f2570.0
 vendor/etc/security/cacerts/bd43e1dd.0
 vendor/etc/security/cacerts/bdacca6f.0
 vendor/etc/security/cacerts/bf64f35b.0
-vendor/etc/security/cacerts/c2c1704e.0
 vendor/etc/security/cacerts/c491639e.0
 vendor/etc/security/cacerts/c51c224c.0
 vendor/etc/security/cacerts/c559d742.0
 vendor/etc/security/cacerts/c90bc37d.0
-vendor/etc/security/cacerts/cb156124.0
 vendor/etc/security/cacerts/cb1c3204.0
 vendor/etc/security/cacerts/ccc52f49.0
 vendor/etc/security/cacerts/cf701eeb.0
 vendor/etc/security/cacerts/d06393bb.0
-vendor/etc/security/cacerts/d0cddf45.0
 vendor/etc/security/cacerts/d16a5865.0
 vendor/etc/security/cacerts/d18e9066.0
 vendor/etc/security/cacerts/d39b0a2c.0
@@ -1291,13 +1287,11 @@ vendor/lib/libspeechparser_vendor.so
 vendor/lib/libssl-mdapp.so
 vendor/lib/libthermalalgo.so
 vendor/lib/libthha.so
-vendor/lib/libtlcWidevineModularDrm.so
 vendor/lib/libtqvalidate.so
 vendor/lib/libtranslator_mapi_v3.0.so
 vendor/lib/libtranslator_mdmi_v2.8.2.so
 vendor/lib/libtranslator_utils.so
 vendor/lib/libudf.so
-vendor/lib/liburee_meta_drmkeyinstall.so
 vendor/lib/libutinterface_custom_md.so
 vendor/lib/libutinterface_md.so
 vendor/lib/libvcodec_oal.so
@@ -1606,7 +1600,6 @@ vendor/lib64/libstrongswan.so
 vendor/lib64/libtf_asd_lib.so
 vendor/lib64/libtflite_native_inference.so
 vendor/lib64/libthha.so
-vendor/lib64/libtlcWidevineModularDrm.so
 vendor/lib64/libtneclient.so
 vendor/lib64/libtnev.so
 vendor/lib64/libtqvalidate.so
@@ -1617,7 +1610,6 @@ vendor/lib64/libtranslator_utils.so
 vendor/lib64/libtranssion_beauty.so
 vendor/lib64/libtrm.so
 vendor/lib64/libudf.so
-vendor/lib64/liburee_meta_drmkeyinstall.so
 vendor/lib64/libutinterface_custom_md.so
 vendor/lib64/libutinterface_md.so
 vendor/lib64/libvcodec_oal.so
