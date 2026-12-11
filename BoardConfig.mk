@@ -54,11 +54,17 @@ ifeq ($(OUT_DIR_PREFIX),out)
 KERNEL_BUILD_OUT_PREFIX := $(BUILD_TOP)/
 endif
 KERNEL_MAKE_CMD := $(BUILD_TOP)/prebuilts/build-tools/$(HOST_PREBUILT_TAG)/bin/make
+KERNEL_MAKE_FLAGS :=
 KERNEL_ARCH := arm64
 KERNEL_CROSS_COMPILE := aarch64-linux-gnu-
 KERNEL_PATH := $(TARGET_KERNEL_SOURCE)
 TARGET_KERNEL_PLATFORM_TARGET :=
 TARGET_PREBUILT_KERNEL_HEADERS :=
+PATH_OVERRIDE_SOONG := $(shell echo $(TOOLS_PATH_OVERRIDE))
+TARGET_MAX_PAGE_SIZE_SUPPORTED :=
+# Export the KERNEL_* vars above to soong's lineageVarsPlugin namespace
+# (BoardConfigSoong.mk is not included by the crDroid product config chain).
+-include vendor/lineage/config/BoardConfigSoong.mk
 
 # Kernel - prebuilt
 # InnovaTex: build from source kernel (InnovaTexProject/kernel-x669c-4.19
