@@ -69,9 +69,10 @@ TARGET_MAX_PAGE_SIZE_SUPPORTED :=
 # Kernel - prebuilt
 # InnovaTex: build from source kernel (InnovaTexProject/kernel-x669c-4.19
 # branch x669c-source, config x669c_defconfig) so KernelSU-Next +
-# NetHunter patches are included. Set back to true to fall back to the
-# tree prebuilt kernel for debugging (one-line switch).
-TARGET_FORCE_PREBUILT_KERNEL := false
+# NetHunter patches are included. kernel.mk treats any non-empty
+# TARGET_FORCE_PREBUILT_KERNEL as forced-prebuilt, so it must stay
+# UNSET for source builds (do not set it to false). To fall back to
+# the tree prebuilt kernel, set it back to true.
 ifeq ($(TARGET_FORCE_PREBUILT_KERNEL),true)
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilts/kernel
 TARGET_PREBUILT_DTB := $(DEVICE_PATH)/prebuilts/dtb.img
