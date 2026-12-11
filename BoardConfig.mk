@@ -45,6 +45,21 @@ BOARD_KERNEL_SEPARATED_DTBO := true
 TARGET_KERNEL_CONFIG := x669c_defconfig
 TARGET_KERNEL_SOURCE := kernel/infinix/x669c
 
+# InnovaTex: classic kernel-build variables for lineage_generator
+# (generated_kernel_includes parses these; crDroid product config does
+# not set them via BoardConfigKernel.mk like lineage product does).
+OUT_DIR_PREFIX := $(shell echo $(OUT_DIR) | sed -e 's|/target/.*$$||g')
+KERNEL_BUILD_OUT_PREFIX :=
+ifeq ($(OUT_DIR_PREFIX),out)
+KERNEL_BUILD_OUT_PREFIX := $(BUILD_TOP)/
+endif
+KERNEL_MAKE_CMD := $(BUILD_TOP)/prebuilts/build-tools/$(HOST_PREBUILT_TAG)/bin/make
+KERNEL_ARCH := arm64
+KERNEL_CROSS_COMPILE := aarch64-linux-gnu-
+KERNEL_PATH := $(TARGET_KERNEL_SOURCE)
+TARGET_KERNEL_PLATFORM_TARGET :=
+TARGET_PREBUILT_KERNEL_HEADERS :=
+
 # Kernel - prebuilt
 # InnovaTex: build from source kernel (InnovaTexProject/kernel-x669c-4.19
 # branch x669c-source, config x669c_defconfig) so KernelSU-Next +
