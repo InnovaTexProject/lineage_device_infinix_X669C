@@ -8,7 +8,7 @@ DEVICE_PATH := device/infinix/x669c
 
 # A/B
 AB_OTA_UPDATER := true
-AB_OTA_PARTITIONS +=
+AB_OTA_PARTITIONS := boot system system_ext product vendor odm vbmeta
 BOARD_USES_RECOVERY_AS_BOOT := true
 
 # Architecture
