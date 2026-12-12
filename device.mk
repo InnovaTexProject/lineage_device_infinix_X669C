@@ -77,8 +77,22 @@ PRODUCT_PACKAGES += \
     multi_init.rc \
     init.recovery.mt6765.rc \
 
+# First stage fstab and AVB keys.
+# X669C boots with BOARD_USES_RECOVERY_AS_BOOT, so the boot image ramdisk is the
+# recovery ramdisk. Vendor_boot is empty on this device (all zeros), so first stage
+# init (after SwitchRoot /first_stage_ramdisk when androidboot.force_normal_boot=1)
+# can only find the fstab if it is baked into that ramdisk. Without it first stage
+# mount fails and the ROM never reaches /system.
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/rootdir/etc/fstab.enableswap:$(TARGET_VENDOR_RAMDISK_OUT)/first_stage_ramdisk/fstab.enableswap
+    $(LOCAL_PATH)/rootdir/etc/fstab.enableswap:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.enableswap \
+    $(LOCAL_PATH)/rootdir/etc/fstab.mt6765:$(TARGET_COPY_OUT_RECOVERY)/root/fstab.mt6765 \
+    $(LOCAL_PATH)/rootdir/etc/fstab.mt6765:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.mt6765 \
+    $(LOCAL_PATH)/rootdir/etc/avb/q-gsi.avbpubkey:$(TARGET_COPY_OUT_RECOVERY)/root/avb/q-gsi.avbpubkey \
+    $(LOCAL_PATH)/rootdir/etc/avb/r-gsi.avbpubkey:$(TARGET_COPY_OUT_RECOVERY)/root/avb/r-gsi.avbpubkey \
+    $(LOCAL_PATH)/rootdir/etc/avb/s-gsi.avbpubkey:$(TARGET_COPY_OUT_RECOVERY)/root/avb/s-gsi.avbpubkey \
+    $(LOCAL_PATH)/rootdir/etc/avb/q-gsi.avbpubkey:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/avb/q-gsi.avbpubkey \
+    $(LOCAL_PATH)/rootdir/etc/avb/r-gsi.avbpubkey:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/avb/r-gsi.avbpubkey \
+    $(LOCAL_PATH)/rootdir/etc/avb/s-gsi.avbpubkey:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/avb/s-gsi.avbpubkey
 
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
