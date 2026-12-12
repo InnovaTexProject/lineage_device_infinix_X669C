@@ -6,3 +6,23 @@
 
 soong_namespace {
 }
+
+// InnovaTex: X669C tidak punya partisi /odm sungguhan (by-name tanpa odm,
+// metadata super stok cuma berisi system/system_ext/product/vendor), jadi
+// apa pun yang dipasang ke /odm tidak pernah muncul saat runtime. Padahal HAL
+// radio (android.hardware.radio, IRadio, ISap, IRadioOp plus ekstensi
+// MediaTek) dideklarasikan HANYA di manifest odm. Fragment ini memasang
+// manifest dual-SIM tersebut ke vendor/etc/vintf/manifest/ supaya libvintf
+// tetap melihat HAL telephony di perangkat ini.
+//
+// Sengaja memakai prebuilt_etc (fragment runtime), bukan DEVICE_MANIFEST_FILE,
+// karena build A17 menolak manifest lewat PRODUCT_COPY_FILES dan penggabungan
+// statis ke manifest.xml akan ikut masuk pemeriksaan checkvintf build.
+prebuilt_etc {
+    name: "manifest_radio_dsds",
+    src: "rootdir/etc/vintf/manifest_radio_dsds.xml",
+    filename: "manifest_radio_dsds.xml",
+    sub_dir: "vintf/manifest",
+    vendor: true,
+    installable: true,
+}

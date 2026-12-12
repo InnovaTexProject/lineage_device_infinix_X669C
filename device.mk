@@ -77,6 +77,11 @@ PRODUCT_PACKAGES += \
     multi_init.rc \
     init.recovery.mt6765.rc \
 
+# X669C tidak punya partisi /odm, jadi manifest radio dual-SIM dipasang sebagai
+# fragment VINTF di vendor/etc/vintf/manifest/ (modul prebuilt_etc di Android.bp).
+PRODUCT_PACKAGES += \
+    manifest_radio_dsds
+
 # First stage fstab and AVB keys.
 # X669C boots with BOARD_USES_RECOVERY_AS_BOOT, so the boot image ramdisk is the
 # recovery ramdisk. Vendor_boot is empty on this device (all zeros), so first stage

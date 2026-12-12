@@ -1,0 +1,206 @@
+#!/sbin/sh
+#
+# crDroid 17 - Infinix HOT 30i (X669C) - installer recovery
+# Menulis image langsung ke partisi slot aktif. Tidak memakai payload.bin,
+# jadi bisa di-flash dari OrangeFox / TWRP / recovery apa pun.
+# Dibuat oleh opencode.
+#
+OUTFD=$2
+ZIPFILE=$3
+[ -z "$ZIPFILE" ] && ZIPFILE=/sdcard/rom.zip
+
+ui_print() {
+  echo "ui_print $1" >&$OUTFD
+  echo "ui_print " >&$OUTFD
+}
+abort_rom() {
+  ui_print " "
+  ui_print "##################################"
+  ui_print "  INSTALL GAGAL"
+  ui_print "  $1"
+  ui_print "##################################"
+  ui_print " "
+  exit 1
+}
+
+# unzip: pakai binary kalau ada, kalau tidak lewat busybox
+if command -v unzip >/dev/null 2>&1; then
+  UZ="unzip"
+elif busybox unzip 2>/dev/null | grep -q . ; then
+  UZ="busybox unzip"
+else
+  UZ="unzip"
+fi
+zipx() { $UZ -p "$ZIPFILE" "$1" 2>/dev/null; }
+
+ui_print " "
+ui_print "crDroid 17 - Infinix HOT 30i (X669C)"
+ui_print "-----------------------------------"
+
+BYNAME=/dev/block/by-name
+MAPPER=/dev/block/mapper
+
+# --- cek perangkat ---
+DEVPROP=$(getprop ro.product.device)
+[ -z "$DEVPROP" ] && DEVPROP=$(getprop ro.product.vendor.device)
+[ -z "$DEVPROP" ] && DEVPROP=$(getprop ro.product.name)
+FP=""
+[ -b "$BYNAME/odmdtbo" ] && FP="odmdtbo"
+[ -z "$FP" ] && [ -b "$BYNAME/boot_a" ] && [ -b "$BYNAME/vbmeta_a" ] && FP="boot_a+vbmeta_a"
+
+if [ -n "$DEVPROP" ]; then
+  case "$DEVPROP" in
+    *669c*|*669C*|*X669C*) ui_print "Device : $DEVPROP" ;;
+    *)
+      if [ "$FP" = "odmdtbo" ]; then
+        ui_print "Device : $DEVPROP (fingerprint X669C ok)"
+      else
+        abort_rom "Perangkat '$DEVPROP' bukan X669C. ROM ini hanya untuk Infinix HOT 30i."
+      fi
+      ;;
+  esac
+else
+  if [ "$FP" = "odmdtbo" ]; then
+    ui_print "Device : fingerprint odmdtbo ok"
+  else
+    abort_rom "Tidak bisa memastikan perangkat ini X669C. Dibatalkan demi keamanan."
+  fi
+fi
+
+# --- slot aktif ---
+SLOT=$(getprop ro.boot.slot_suffix)
+[ -z "$SLOT" ] && SLOT=$(getprop ro.boot.slot)
+case "$SLOT" in
+  _a|_b) ;;
+  *)
+    if [ -b "$MAPPER/system_a" ]; then SLOT=_a
+    elif [ -b "$MAPPER/system_b" ]; then SLOT=_b
+    else SLOT=_a
+    fi
+    ;;
+esac
+ui_print "Slot   : $SLOT"
+
+find_logical() {
+  for c in "$MAPPER/$1$SLOT" "$MAPPER/$1" "$BYNAME/$1$SLOT"; do
+    [ -b "$c" ] && { echo "$c"; return 0; }
+  done
+  return 1
+}
+find_phys() {
+  for c in "$BYNAME/$1$SLOT" "$BYNAME/$1"; do
+    [ -b "$c" ] && { echo "$c"; return 0; }
+  done
+  return 1
+}
+
+# daftar ukuran image dari dalam zip
+zipx "images/sizes.txt" > /tmp/rom_sizes.txt
+[ -s /tmp/rom_sizes.txt ] || abort_rom "File images/sizes.txt tidak ada di dalam zip. Zip rusak."
+
+ui_print " "
+ui_print "--- Cek partisi (belum ada yang ditulis) ---"
+FAILED=""
+LOGICAL=""
+PHYSICAL=""
+# Catatan opencode: X669C TIDAK punya partisi odm (sudah diverifikasi live:
+# /dev/block/mapper cuma berisi system, system_ext, product, vendor di grup
+# main_a). Jadi daftar image yang ditulis = 4 logis + 2 fisik di bawah.
+for base in system system_ext product vendor; do
+  dev=$(find_logical "$base")
+  if [ -z "$dev" ]; then
+    FAILED="$FAILED $base"
+    ui_print "  [X] $base  (partisi logis tidak ditemukan)"
+  else
+    ui_print "  [ok] $base -> $dev"
+    LOGICAL="$LOGICAL $base:$dev"
+  fi
+done
+for base in boot vbmeta; do
+  dev=$(find_phys "$base")
+  if [ -z "$dev" ]; then
+    FAILED="$FAILED $base"
+    ui_print "  [X] $base  (partisi fisik tidak ditemukan)"
+  else
+    ui_print "  [ok] $base -> $dev"
+    PHYSICAL="$PHYSICAL $base:$dev"
+  fi
+done
+
+if [ -n "$FAILED" ]; then
+  ui_print " "
+  ui_print "Partisi yang tidak ditemukan:$FAILED"
+  ui_print "Daftar isi /dev/block/mapper:"
+  ls "$MAPPER" 2>/dev/null | tr '\n' ' ' > /tmp/maplist.txt
+  echo "ui_print $(cat /tmp/maplist.txt)" >&$OUTFD
+  abort_rom "Layout super tidak sesuai. Kirim daftar di atas ke opencode."
+fi
+
+# --- cek ukuran image vs kapasitas partisi ---
+ui_print " "
+ui_print "--- Cek ukuran ---"
+for item in $LOGICAL $PHYSICAL; do
+  base=${item%%:*}
+  dev=${item#*:}
+  size=$(awk -v n="$base.img" '$1==n{print $2}' /tmp/rom_sizes.txt)
+  [ -z "$size" ] && abort_rom "Ukuran $base.img tidak ada di sizes.txt"
+  cap=$(blockdev --getsize64 "$dev" 2>/dev/null)
+  [ -z "$cap" ] && cap=0
+  if [ "$cap" -gt 0 ] && [ "$size" -gt "$cap" ]; then
+    abort_rom "$base.img ($size byte) lebih besar dari partisi $dev ($cap byte)"
+  fi
+  ui_print "  [ok] $base $size <= $cap"
+done
+
+ui_print " "
+ui_print "--- Lepas mount ---"
+for mp in /system /system_root /system_ext /product /vendor /odm /metadata; do
+  umount -f "$mp" 2>/dev/null
+  umount -l "$mp" 2>/dev/null
+done
+
+ui_print " "
+ui_print "--- Tulis image ke slot $SLOT ---"
+I=0
+TOTAL=6
+echo "set_progress 0.05 120" >&$OUTFD
+
+for item in $LOGICAL $PHYSICAL; do
+  base=${item%%:*}
+  dev=${item#*:}
+  I=$((I + 1))
+  entry="images/$base.img"
+  size=$(awk -v n="$base.img" '$1==n{print $2}' /tmp/rom_sizes.txt)
+  ui_print "  [$I/$TOTAL] $base ($size byte)"
+  zipx "$entry" | dd of="$dev" bs=1048576 conv=fsync 2>/dev/null
+  RC=$?
+  [ "$RC" -ne 0 ] && abort_rom "Gagal menulis $base (kode $RC)"
+  sync
+  P=$((I * 12 + 5))
+  echo "set_progress 0.$P 120" >&$OUTFD
+done
+sync
+
+ui_print " "
+ui_print "--- Verifikasi (4 KB awal tiap partisi) ---"
+for item in $LOGICAL $PHYSICAL; do
+  base=${item%%:*}
+  dev=${item#*:}
+  entry="images/$base.img"
+  a=$(zipx "$entry" | head -c 4096 | md5sum | awk '{print $1}')
+  b=$(dd if="$dev" bs=4096 count=1 2>/dev/null | md5sum | awk '{print $1}')
+  if [ "$a" = "$b" ]; then
+    ui_print "  [ok] $base $a"
+  else
+    abort_rom "Isi $base tidak cocok setelah ditulis ($a vs $b)"
+  fi
+done
+
+echo "set_progress 1.0 60" >&$OUTFD
+ui_print " "
+ui_print "##################################"
+ui_print "  SELESAI - crDroid 17 terpasang"
+ui_print "  Reboot ke system sekarang."
+ui_print "##################################"
+ui_print " "
+exit 0
