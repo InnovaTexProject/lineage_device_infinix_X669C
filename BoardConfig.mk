@@ -10,6 +10,12 @@ DEVICE_PATH := device/infinix/x669c
 AB_OTA_UPDATER := true
 AB_OTA_PARTITIONS := boot system system_ext product vendor odm vbmeta
 BOARD_USES_RECOVERY_AS_BOOT := true
+# Virtual A/B: stock device has a 32 MiB metadata partition used for snapshot state
+BOARD_USES_METADATA_PARTITION := true
+# Package assert: recovery compares against ro.product.device of the installed ROM.
+# crDroid builds as "x669c", stock recovery/Fox expects "X669C" -> accept both so the
+# OTA zip can be flashed straight from recovery instead of manual sideload headers.
+TARGET_OTA_ASSERT_DEVICE := x669c,X669C
 
 # Architecture
 TARGET_ARCH := arm64

@@ -7,8 +7,11 @@
 # Enable updating of APEXes
 $(call inherit-product, $(SRC_TARGET_DIR)/product/updatable_apex.mk)
 
-# A/B
-$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota.mk)
+# A/B - Virtual A/B with compression + userspace snapshots (snapuserd)
+# Stock vendor.prop proves this device is VAB: ro.virtual_ab.compression.enabled=true
+# and ro.virtual_ab.userspace.snapshots.enabled=true. super is 6,50 GiB total and the
+# single-slot partition set already fills 6,43 GiB, so a real second slot can never fit.
+$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/compression.mk)
 
 PRODUCT_PACKAGES += \
     android.hardware.boot@1.2-impl.recovery \
