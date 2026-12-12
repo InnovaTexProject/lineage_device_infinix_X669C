@@ -1,3 +1,13 @@
+# X669C first stage fstab for crDroid A17 (InnovaTex).
+# Derived from the stock vendor fstab (vendor/infinix/x669c .../vendor/etc/fstab.mt6765)
+# with every avb / avb=vbmeta_system / avb_keys token removed.
+# Reason: the ROM is installed by writing raw images over the stock dynamic
+# partitions, while vbmeta_system_a and vbmeta_vendor_a stay stock (the build does
+# not produce them). The stock vbmeta_system_a still describes stock system /
+# system_ext hashtrees, so any avb reference pointing at it would set up dm-verity
+# against data that no longer matches and the mount would fail with EIO. Bootloader
+# is unlocked and vbmeta_a is flashed with --flags 3 (verification + hashtree
+# disabled), so plain ext4 mounts are correct here.
 # 1 "vendor/mediatek/proprietary/hardware/fstab/mt6765/fstab.in.mt6765"
 # 1 "<built-in>" 1
 # 1 "<built-in>" 3
@@ -6,17 +16,17 @@
 # 1 "<built-in>" 2
 # 1 "vendor/mediatek/proprietary/hardware/fstab/mt6765/fstab.in.mt6765" 2
 # 143 "vendor/mediatek/proprietary/hardware/fstab/mt6765/fstab.in.mt6765"
-system /system ext4 ro wait,avb=vbmeta_system,logical,first_stage_mount,avb_keys=/avb/q-gsi.avbpubkey:/avb/r-gsi.avbpubkey:/avb/s-gsi.avbpubkey,slotselect
+system /system ext4 ro wait,logical,first_stage_mount,slotselect
 
 
-system_ext /system_ext ext4 ro wait,avb,logical,first_stage_mount,slotselect
+system_ext /system_ext ext4 ro wait,logical,first_stage_mount,slotselect
 
 
 
-vendor /vendor ext4 ro wait,avb,logical,first_stage_mount,slotselect
+vendor /vendor ext4 ro wait,logical,first_stage_mount,slotselect
 
 
-product /product ext4 ro wait,avb,logical,first_stage_mount,slotselect
+product /product ext4 ro wait,logical,first_stage_mount,slotselect
 # 172 "vendor/mediatek/proprietary/hardware/fstab/mt6765/fstab.in.mt6765"
 /dev/block/platform/bootdevice/by-name/md_udc /metadata ext4 noatime,nosuid,nodev,discard wait,check,formattable,first_stage_mount
 
@@ -58,7 +68,7 @@ product /product ext4 ro wait,avb,logical,first_stage_mount,slotselect
 /dev/block/platform/bootdevice/by-name/boot /boot emmc defaults first_stage_mount,nofail,slotselect
 # 218 "vendor/mediatek/proprietary/hardware/fstab/mt6765/fstab.in.mt6765"
 /dev/block/platform/bootdevice/by-name/vbmeta_vendor /vbmeta_vendor emmc defaults first_stage_mount,nofail,slotselect
-/dev/block/platform/bootdevice/by-name/vbmeta_system /vbmeta_system emmc defaults first_stage_mount,nofail,slotselect,avb=vbmeta
+/dev/block/platform/bootdevice/by-name/vbmeta_system /vbmeta_system emmc defaults first_stage_mount,nofail,slotselect
 
 
 
