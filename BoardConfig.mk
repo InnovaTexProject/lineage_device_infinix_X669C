@@ -42,7 +42,17 @@ TARGET_SCREEN_DENSITY := 320
 # Kernel
 BOARD_BOOTIMG_HEADER_VERSION := 2
 BOARD_KERNEL_BASE := 0x40078000
-BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 buildvariant=user
+# InnovaTex: X669C LK passes the boot image cmdline straight into /proc/cmdline
+# (verified live: "bootopt=64S3,32N2,64N2 buildvariant=user" shows up in the
+# middle of the kernel cmdline) but it never adds androidboot.force_normal_boot
+# itself. With BOARD_USES_RECOVERY_AS_BOOT := true the boot ramdisk IS the
+# recovery ramdisk and it contains /system/bin/recovery, so first stage init
+# would take the RECOVERY_MODE branch and skip DoFirstStageMount entirely.
+# Without force_normal_boot=1 the ROM therefore lands in recovery instead of
+# Android. Setting it here mirrors what the stock boot image does.
+# androidboot.selinux=permissive is for bringup only: this tree ships no MTK
+# vendor sepolicy yet, so an enforcing first boot would drown in denials.
+BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 buildvariant=user androidboot.force_normal_boot=1 androidboot.selinux=permissive
 BOARD_KERNEL_PAGESIZE := 2048
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOTIMG_HEADER_VERSION)
 BOARD_KERNEL_IMAGE_NAME := Image.gz
