@@ -111,7 +111,9 @@ jobs:
           source build/envsetup.sh
           export USE_CCACHE=1
           export CCACHE_DIR="$HOME/.ccache"
-          ccache -M 30G
+          # Cap kecil: disk runner cuma ~86GB free, ccache 30G ikut menghabiskannya (run13 mati No space di 50%)
+          ccache -M 2G
+          df -h .
           # Runner gratis 4-core / 16GB RAM: soong bootstrap + Go compile bisa OOM
           # (exit 143 / SIGTERM di 99%). Batasi paralelisme + tambah swap 8GB.
           export GOMAXPROCS=2
