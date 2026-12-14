@@ -109,7 +109,17 @@ jobs:
           export USE_CCACHE=1
           export CCACHE_DIR="$HOME/.ccache"
           ccache -M 30G
-          brunch lineage_x669c-${{ inputs.variant }} 2>&1 | tee "$HOME/build.log"
+          # Runner gratis 4-core / 16GB RAM: soong bootstrap + Go compile bisa OOM
+          # (exit 143 / SIGTERM di 99%). Batasi paralelisme + tambah swap 8GB.
+          export GOMAXPROCS=2
+          export TARGET_BUILD_JAVA_OPTIMIZATION_LEVEL=2
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+          # -j2 mencegah soong ninja makan RAM > 16GB
+          brunch lineage_x669c-${{ inputs.variant }} -j2 2>&1 | tee "$HOME/build.log"
 
       - name: Collect output
         if: always()
