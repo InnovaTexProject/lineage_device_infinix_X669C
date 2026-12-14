@@ -87,18 +87,20 @@ jobs:
             https://github.com/InnovaTexProject/vendor_infinix_x669c.git \
             "$HOME/lineage-19.1/vendor/infinix/x669c"
 
-      - name: Patch BoardConfig pakai kernel source kita
+      - name: Ganti prebuilt kernel dengan kernel custom b85 kita
         run: |
-          # Device tree memakai prebuilt kernel (stok 4.19.191). Kita ganti ke
-          # kernel source 4.19.325 hasil build kita (branch x669c-source).
-          CFG="$HOME/lineage-19.1/device/infinix/x669c/BoardConfig.mk"
-          sed -i 's|^TARGET_PREBUILT_KERNEL :=.*|# TARGET_PREBUILT_KERNEL dinonaktifkan (pakai source kernel)|' "$CFG"
-          sed -i 's|^TARGET_PREBUILT_DTB :=.*|# TARGET_PREBUILT_DTB dinonaktifkan|' "$CFG"
-          git clone --depth=1 --branch x669c-source \
-            https://github.com/InnovaTexProject/kernel-x669c-4.19.git \
-            "$HOME/lineage-19.1/kernel/infinix/x669c"
-          echo "TARGET_KERNEL_SOURCE := kernel/infinix/x669c" >> "$CFG"
-          echo "BOARD_KERNEL_IMAGE_NAME := Image.gz" >> "$CFG"
+          # Device tree memakai prebuilt kernel stok (gzip Image). Ganti isinya
+          # dengan Image.gz kernel 4.19.325 kita (release b85, KSU-Next legacy).
+          # Cara source-build gagal karena BoardConfig tree ini memang model
+          # prebuilt (tidak ada TARGET_KERNEL_CONFIG dsb) -> cp '' path kosong.
+          DEV="$HOME/lineage-19.1/device/infinix/x669c"
+          curl -sL -o /tmp/Image.gz \
+            https://github.com/InnovaTexProject/kernel-x669c-4.19/releases/download/v4.19.325-b85/Image.gz
+          ls -lh /tmp/Image.gz
+          gzip -t /tmp/Image.gz && echo "[OK] Image.gz valid" || { echo "[FAIL] Image.gz korup"; exit 1; }
+          cp /tmp/Image.gz "$DEV/prebuilts/kernel"
+          ls -lh "$DEV/prebuilts/kernel" "$DEV/prebuilts/dtb.img"
+          sha256sum "$DEV/prebuilts/kernel"
 
       - name: Build LineageOS
         run: |
