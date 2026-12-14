@@ -81,10 +81,10 @@ jobs:
           mkdir -p "$HOME/lineage-19.1/device/infinix"
           cp -a "$GITHUB_WORKSPACE/device/infinix/x669c" "$HOME/lineage-19.1/device/infinix/x669c"
 
-          # Vendor blob repo (private) — butuh token
+          # Vendor blob repo (public) — clone langsung tanpa token
           mkdir -p "$HOME/lineage-19.1/vendor/infinix"
           git clone --depth=1 \
-            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/InnovaTexProject/vendor_infinix_x669c.git" \
+            https://github.com/InnovaTexProject/vendor_infinix_x669c.git \
             "$HOME/lineage-19.1/vendor/infinix/x669c"
 
       - name: Patch BoardConfig pakai kernel source kita
