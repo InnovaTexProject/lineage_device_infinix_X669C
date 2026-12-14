@@ -1,0 +1,146 @@
+name: Build LineageOS 19.1 GSI-style ROM for X669C
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: 'Build variant'
+        required: true
+        default: 'userdebug'
+        type: choice
+        options:
+          - userdebug
+          - user
+          - eng
+
+jobs:
+  build:
+    name: LineageOS 19.1 (${{ inputs.variant }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+
+    steps:
+      - name: Checkout device tree
+        uses: actions/checkout@v4
+        with:
+          ref: lineage-19.1-build
+          path: device/infinix/x669c
+
+      - name: Show disk space
+        run: df -h
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Show disk space after cleanup
+        run: df -h
+
+      - name: Install dependencies
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32ncurses-dev lib32readline-dev \
+            lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev \
+            libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop openjdk-11-jdk \
+            pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev
+
+      - name: Set up repo tool and environment
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -s https://storage.googleapis.com/git-repo-downloads/repo > "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          git config --global user.name "InnovaTexProject CI"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --global color.ui false
+          git lfs install --skip-repo
+          echo "JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64" >> "$GITHUB_ENV"
+
+      - name: Init LineageOS 19.1 workspace
+        run: |
+          mkdir -p "$HOME/lineage-19.1"
+          cd "$HOME/lineage-19.1"
+          repo init -u https://github.com/LineageOS/android.git -b lineage-19.1 \
+            --depth=1 --partial-clone --clone-filter=blob:limit=10M --git-lfs
+          repo sync -c -j4 --no-tags --no-clone-bundle --optimized-fetch --prune --force-sync
+
+      - name: Inject device tree and vendor
+        run: |
+          # Device tree sudah di-checkout di workspace
+          rm -rf "$HOME/lineage-19.1/device/infinix/x669c"
+          mkdir -p "$HOME/lineage-19.1/device/infinix"
+          cp -a "$GITHUB_WORKSPACE/device/infinix/x669c" "$HOME/lineage-19.1/device/infinix/x669c"
+
+          # Vendor blob repo (public) — clone langsung tanpa token
+          mkdir -p "$HOME/lineage-19.1/vendor/infinix"
+          git clone --depth=1 \
+            https://github.com/InnovaTexProject/vendor_infinix_x669c.git \
+            "$HOME/lineage-19.1/vendor/infinix/x669c"
+
+      - name: Patch BoardConfig pakai kernel source kita
+        run: |
+          # Device tree memakai prebuilt kernel (stok 4.19.191). Kita ganti ke
+          # kernel source 4.19.325 hasil build kita (branch x669c-source).
+          CFG="$HOME/lineage-19.1/device/infinix/x669c/BoardConfig.mk"
+          sed -i 's|^TARGET_PREBUILT_KERNEL :=.*|# TARGET_PREBUILT_KERNEL dinonaktifkan (pakai source kernel)|' "$CFG"
+          sed -i 's|^TARGET_PREBUILT_DTB :=.*|# TARGET_PREBUILT_DTB dinonaktifkan|' "$CFG"
+          git clone --depth=1 --branch x669c-source \
+            https://github.com/InnovaTexProject/kernel-x669c-4.19.git \
+            "$HOME/lineage-19.1/kernel/infinix/x669c"
+          echo "TARGET_KERNEL_SOURCE := kernel/infinix/x669c" >> "$CFG"
+          echo "BOARD_KERNEL_IMAGE_NAME := Image.gz" >> "$CFG"
+
+      - name: Build LineageOS
+        run: |
+          cd "$HOME/lineage-19.1"
+          export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+          export PATH="$JAVA_HOME/bin:$HOME/bin:$PATH"
+          source build/envsetup.sh
+          export USE_CCACHE=1
+          export CCACHE_DIR="$HOME/.ccache"
+          ccache -M 30G
+          brunch lineage_x669c-${{ inputs.variant }} 2>&1 | tee "$HOME/build.log"
+
+      - name: Collect output
+        if: always()
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          find "$HOME/lineage-19.1/out/target/product/x669c" -maxdepth 1 \
+            -name "lineage-*.zip" -exec cp {} "$GITHUB_WORKSPACE/out/" \; 2>/dev/null || true
+          ls -lh "$GITHUB_WORKSPACE/out" || true
+
+      - name: Upload ROM artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lineage-19.1-x669c-${{ inputs.variant }}
+          path: out/*.zip
+          if-no-files-found: warn
+          compression-level: 0
+
+      - name: Upload ke Google Drive
+        if: success()
+        env:
+          RCLONE_CONF_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
+        run: |
+          if ! command -v rclone >/dev/null 2>&1; then
+            curl -s https://rclone.org/install.sh | sudo bash
+          fi
+          mkdir -p ~/.config/rclone
+          printf '%s' "$RCLONE_CONF_B64" | base64 -d > ~/.config/rclone/rclone.conf
+          chmod 600 ~/.config/rclone/rclone.conf
+          for f in out/*.zip; do
+            [ -e "$f" ] || continue
+            rclone copyto "$f" "gdrive:InnovaTex/rom-builds/$(basename "$f")"
+            echo "[DRIVE] $(basename "$f")"
+          done
