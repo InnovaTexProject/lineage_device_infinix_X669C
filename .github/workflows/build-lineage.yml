@@ -120,6 +120,12 @@ jobs:
           # Batasi paralelisme saja (tanpa swapfile di disk).
           export GOMAXPROCS=2
           export TARGET_BUILD_JAVA_OPTIMIZATION_LEVEL=2
+          # Swapfile balik: run15 mati OOM (143) di 99% soong bootstrap tanpa ini.
+          # Disk ditanggung loop prune intermediates, bukan dari penghapusan swap.
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
           free -h
           # -j2 mencegah soong ninja makan RAM > 16GB
           for attempt in 1 2 3 4; do
