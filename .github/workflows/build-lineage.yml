@@ -109,22 +109,35 @@ jobs:
           export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
           export PATH="$JAVA_HOME/bin:$HOME/bin:$PATH"
           source build/envsetup.sh
-          export USE_CCACHE=1
-          export CCACHE_DIR="$HOME/.ccache"
-          # Cap kecil: disk runner cuma ~86GB free, ccache 30G ikut menghabiskannya (run13 mati No space di 50%)
-          ccache -M 2G
+          # Disk runner jadi batasnya (run13/14 mati No space di 48-50%):
+          # ccache dimatikan total dan swapfile dihapus (keduanya makan disk).
+          # Build pakai loop resume: kalau gagal disk penuh, buang intermediates
+          # soong lalu lanjutkan — file hasil install di out/target TIDAK ikut
+          # terhapus, jadi progres menumpuk antar-attempt.
+          export USE_CCACHE=0
           df -h .
-          # Runner gratis 4-core / 16GB RAM: soong bootstrap + Go compile bisa OOM
-          # (exit 143 / SIGTERM di 99%). Batasi paralelisme + tambah swap 8GB.
+          # Runner gratis 4-core / 16GB RAM: soong bootstrap + Go compile bisa OOM.
+          # Batasi paralelisme saja (tanpa swapfile di disk).
           export GOMAXPROCS=2
           export TARGET_BUILD_JAVA_OPTIMIZATION_LEVEL=2
-          sudo fallocate -l 8G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
           free -h
           # -j2 mencegah soong ninja makan RAM > 16GB
-          brunch lineage_x669c-${{ inputs.variant }} -j2 2>&1 | tee "$HOME/build.log"
+          for attempt in 1 2 3 4; do
+            echo "=== build attempt $attempt ==="
+            if brunch lineage_x669c-${{ inputs.variant }} -j2 2>&1 | tee "$HOME/build-attempt-$attempt.log"; then
+              echo "[OK] build sukses di attempt $attempt"
+              break
+            fi
+            echo "[DISK] attempt $attempt gagal, prune intermediates..."
+            df -h .
+            rm -rf out/soong/.intermediates
+            rm -rf "$HOME/.ccache"
+            if [ "$attempt" = "4" ]; then
+              echo "[FAIL] habis attempt"
+              exit 1
+            fi
+          done
+          ls -lh out/target/product/x669c/*.zip
 
       - name: Collect output
         if: always()
