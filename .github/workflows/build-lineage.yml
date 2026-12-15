@@ -137,6 +137,8 @@ jobs:
             echo "[DISK] attempt $attempt gagal, prune intermediates..."
             df -h .
             rm -rf out/soong/.intermediates
+            rm -rf out/target/product/x669c/obj
+            rm -rf out/host/linux-x86/obj
             rm -rf "$HOME/.ccache"
             if [ "$attempt" = "4" ]; then
               echo "[FAIL] habis attempt"
