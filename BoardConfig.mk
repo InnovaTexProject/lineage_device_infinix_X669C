@@ -8,7 +8,7 @@ DEVICE_PATH := device/infinix/x669c
 
 # A/B
 AB_OTA_UPDATER := true
-AB_OTA_PARTITIONS := boot system system_ext product vendor odm vbmeta
+AB_OTA_PARTITIONS := boot system system_ext product vendor vbmeta
 BOARD_USES_RECOVERY_AS_BOOT := true
 # Virtual A/B: stock device has a 32 MiB metadata partition used for snapshot state
 BOARD_USES_METADATA_PARTITION := true
@@ -40,21 +40,31 @@ TARGET_NO_BOOTLOADER := true
 TARGET_SCREEN_DENSITY := 320
 
 # Kernel
+# Stock Infinix X669C (MT6765H) boot_a header v2 exact physical load addresses:
+#   kaddr   = 0x40078000 + 0x00008000 = 0x40080000
+#   taddr   = 0x40078000 + 0x07808000 = 0x47880000
+#   dtbaddr = 0x40078000 + 0x07808000 = 0x47880000
+#   raddr   = 0x40078000 + 0x11a88000 = 0x51b00000
+# Without explicit ramdisk/tags/dtb offsets, mkbootimg defaults to raddr=0x41078000
+# which overlaps the 28.3 MiB uncompressed 4.19 kernel (0x40080000..0x41cd0000) and
+# causes an instant 0.24s kernel panic in swapper/0 for both Android and Recovery.
+#
+# Live /proc/cmdline on X669C confirms LK appends androidboot.force_normal_boot=1
+# itself on normal boot and omits it for recovery boot; never hardcode it here.
 BOARD_BOOTIMG_HEADER_VERSION := 2
 BOARD_KERNEL_BASE := 0x40078000
-# InnovaTex: X669C LK passes the boot image cmdline straight into /proc/cmdline
-# (verified live: "bootopt=64S3,32N2,64N2 buildvariant=user" shows up in the
-# middle of the kernel cmdline) but it never adds androidboot.force_normal_boot
-# itself. With BOARD_USES_RECOVERY_AS_BOOT := true the boot ramdisk IS the
-# recovery ramdisk and it contains /system/bin/recovery, so first stage init
-# would take the RECOVERY_MODE branch and skip DoFirstStageMount entirely.
-# Without force_normal_boot=1 the ROM therefore lands in recovery instead of
-# Android. Setting it here mirrors what the stock boot image does.
-# androidboot.selinux=permissive is for bringup only: this tree ships no MTK
-# vendor sepolicy yet, so an enforcing first boot would drown in denials.
-BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 buildvariant=user androidboot.force_normal_boot=1 androidboot.selinux=permissive
+BOARD_KERNEL_OFFSET := 0x00008000
+BOARD_RAMDISK_OFFSET := 0x11a88000
+BOARD_KERNEL_TAGS_OFFSET := 0x07808000
+BOARD_DTB_OFFSET := 0x07808000
+BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 buildvariant=user androidboot.selinux=permissive
 BOARD_KERNEL_PAGESIZE := 2048
-BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOTIMG_HEADER_VERSION)
+BOARD_MKBOOTIMG_ARGS += \
+    --header_version $(BOARD_BOOTIMG_HEADER_VERSION) \
+    --kernel_offset $(BOARD_KERNEL_OFFSET) \
+    --ramdisk_offset $(BOARD_RAMDISK_OFFSET) \
+    --tags_offset $(BOARD_KERNEL_TAGS_OFFSET) \
+    --dtb_offset $(BOARD_DTB_OFFSET)
 BOARD_KERNEL_IMAGE_NAME := Image.gz
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_KERNEL_SEPARATED_DTBO := true
@@ -95,21 +105,20 @@ BOARD_KERNEL_SEPARATED_DTBO :=
 endif
 
 # Partitions
+# Stock super LP metadata group is "main" with 4 logical partitions (no /odm on X669C).
 BOARD_FLASH_BLOCK_SIZE := 131072 # (BOARD_KERNEL_PAGESIZE * 64)
 BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432
 BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
-BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
 TARGET_COPY_OUT_VENDOR := vendor
-TARGET_COPY_OUT_ODM := odm
 TARGET_COPY_OUT_PRODUCT := product
 TARGET_COPY_OUT_SYSTEM_EXT := system_ext
 BOARD_DTBOIMG_PARTITION_SIZE := 8388608
 BOARD_SUPER_PARTITION_SIZE := 6974062592 # stock super size
-BOARD_SUPER_PARTITION_GROUPS := infinix_dynamic_partitions
-BOARD_INFINIX_DYNAMIC_PARTITIONS_PARTITION_LIST := system system_ext product vendor odm
-BOARD_INFINIX_DYNAMIC_PARTITIONS_SIZE := 6969868288 # super size - 4MiB metadata overhead
+BOARD_SUPER_PARTITION_GROUPS := main
+BOARD_MAIN_PARTITION_LIST := system system_ext product vendor
+BOARD_MAIN_SIZE := 6969868288 # super size - 4MiB metadata overhead
 
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := $(DEVICE_PATH)/compatibility_matrix.xml
 
@@ -129,7 +138,7 @@ TARGET_ODM_DLKM_PROP += $(DEVICE_PATH)/odm_dlkm.prop
 TARGET_VENDOR_DLKM_PROP += $(DEVICE_PATH)/vendor_dlkm.prop
 
 # Recovery
-TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/rootdir/etc/fstab.enableswap
+TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/rootdir/etc/fstab.mt6765
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
