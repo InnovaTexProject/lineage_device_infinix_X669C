@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <!-- InnovaTex crDroid 17 / LineageOS 24 (Android 17) complete bringup for Infinix HOT 30i (X669C / MT6765H).
+       All boot blockers fixed (exact MT6765H boot offsets, LK cmdline, recovery fstab, super 'main' group),
+       VNDK 31 + FCM 5/6 compat, Hybrid AIDL Wi-Fi + MTK AIDL HALs, SukiSU-Nova b123+ kernel. -->
+
+  <project path="device/infinix/x669c"
+           name="InnovaTexProject/lineage_device_infinix_X669C"
+           remote="github"
+           revision="crdroid-17" />
+
+  <project path="vendor/infinix/x669c"
+           name="InnovaTexProject/vendor_infinix_x669c"
+           remote="github"
+           revision="main" />
+
+  <project path="kernel/infinix/x669c"
+           name="InnovaTexProject/kernel-x669c-4.19"
+           remote="github"
+           revision="x669c-source" />
+
+  <project path="hardware/mediatek"
+           name="LineageOS/android_hardware_mediatek"
+           remote="github"
+           revision="lineage-24.0" />
+
+  <project path="device/mediatek/sepolicy_vndr"
+           name="LineageOS/android_device_mediatek_sepolicy_vndr"
+           remote="github"
+           revision="lineage-24.0" />
+</manifest>
