@@ -34,9 +34,50 @@ PRODUCT_PACKAGES += \
     android.hardware.fastboot@1.1-impl-mock \
     fastbootd
 
-# Health
+# Health (Open-source MTK AIDL Health HAL)
 PRODUCT_PACKAGES += \
-    android.hardware.health@2.1-service
+    android.hardware.health-service.mediatek \
+    android.hardware.health-service.mediatek-recovery
+
+# Hybrid Open-Source AIDL HALs (non-colliding with vendor_infinix_x669c)
+PRODUCT_PACKAGES += \
+    android.hardware.bluetooth-service.mediatek \
+    android.hardware.bluetooth.audio-impl \
+    android.hardware.drm-service.clearkey \
+    android.hardware.light-service.lineage \
+    android.hardware.power-service.lineage-libperfmgr \
+    android.hardware.thermal-service.mediatek \
+    android.hardware.usb-service.mediatek \
+    android.hardware.usb.gadget-service.mediatek \
+    android.hidl.allocator@1.0-service
+
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/powerhint_mt6765.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint_mt6765.json \
+    $(LOCAL_PATH)/configs/thermal_info_config.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
+
+# Hybrid AIDL Wi-Fi stack (Android 17 packages/modules/Wifi is AIDL-only)
+PRODUCT_PACKAGES += \
+    android.hardware.wifi-service \
+    hostapd \
+    libwifi-hal-wrapper \
+    wpa_supplicant
+
+$(call soong_config_set_bool,wpa_supplicant_8,wifi_hidl_unified_supplicant_service_rc_entry,true)
+$(call soong_config_set_bool,mediatek_wifi_hal,use_pre_u_qpr2_struct,true)
+$(call soong_config_set_bool,mediatek_wifi_hal,use_pre_baklava_qpr0_struct,true)
+
+# Legacy MTK ION & Frameworks / IMS compat
+$(call soong_config_set_bool,libion,legacy_impl,true)
+$(call inherit-product-if-exists, hardware/lineage/compat/frameworks/compat.mk)
+$(call inherit-product-if-exists, hardware/mediatek/frameworks/mediatek-frameworks.mk)
+
+# Stock Android 12 (VNDK 31) vendor compatibility & FCM 5/6 matrices
+PRODUCT_EXTRA_VNDK_VERSIONS := 31
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
+PRODUCT_PACKAGES += \
+    x669c_vendor_compat_libs \
+    compatibility_matrix.5.xml \
+    compatibility_matrix.6.xml
 
 # Overlays
 PRODUCT_ENFORCE_RRO_TARGETS := *
@@ -102,7 +143,14 @@ PRODUCT_COPY_FILES += \
 
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
-    $(LOCAL_PATH)
+    $(LOCAL_PATH) \
+    hardware/google/interfaces \
+    hardware/google/pixel/pixelstats \
+    hardware/google/pixel/power-libperfmgr \
+    hardware/google/pixel/thermal \
+    hardware/lineage/interfaces/power-libperfmgr \
+    hardware/mediatek \
+    hardware/mediatek/libmtkperf_client
 
 # Inherit the proprietary files
 $(call inherit-product, vendor/infinix/x669c/x669c-vendor.mk)

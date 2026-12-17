@@ -120,13 +120,34 @@ BOARD_SUPER_PARTITION_GROUPS := main
 BOARD_MAIN_PARTITION_LIST := system system_ext product vendor
 BOARD_MAIN_SIZE := 6969868288 # super size - 4MiB metadata overhead
 
-DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := $(DEVICE_PATH)/compatibility_matrix.xml
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := \
+    hardware/mediatek/vintf/mediatek_framework_compatibility_matrix_aidl.xml \
+    hardware/mediatek/vintf/mediatek_framework_compatibility_matrix.xml \
+    $(DEVICE_PATH)/compatibility_matrix.xml
 
 # InnovaTex: kernel modules go to system partition (consistent file_list + systemimage dep on kernel target)
 NEED_KERNEL_MODULE_SYSTEM := true
 
 # Platform
 TARGET_BOARD_PLATFORM := mt6765
+BOARD_HAS_MTK_HARDWARE := true
+BOARD_VNDK_VERSION := 31
+
+# SEPolicy (MTK vendor sepolicy + legacy ION)
+-include device/lineage/sepolicy/libion/sepolicy.mk
+-include device/mediatek/sepolicy_vndr/SEPolicy.mk
+
+# Wi-Fi (MTK connac1x / gen4m + AIDL wpa_supplicant/hostapd)
+BOARD_HOSTAPD_DRIVER := NL80211
+BOARD_WPA_SUPPLICANT_DRIVER := NL80211
+WIFI_DRIVER_FW_PATH_PARAM := "/dev/wmtWifi"
+WIFI_DRIVER_FW_PATH_STA := "STA"
+WIFI_DRIVER_FW_PATH_AP := "AP"
+WIFI_DRIVER_FW_PATH_P2P := "P2P"
+WIFI_DRIVER_STATE_CTRL_PARAM := "/dev/wmtWifi"
+WIFI_DRIVER_STATE_ON := "1"
+WIFI_DRIVER_STATE_OFF := "0"
+WPA_SUPPLICANT_VERSION := VER_0_8_X
 
 # Properties
 TARGET_SYSTEM_PROP += $(DEVICE_PATH)/system.prop

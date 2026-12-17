@@ -452,3 +452,5 @@ vendor.camera.mdp.cz.enable=1
 vendor.camera.mdp.dre.enable=0
 vendor.connsys.driver.ready=no
 vendor.mtk.vdec.waitkeyframeforplay=9
+# PowerVR GE8320 Android 12 blob stability on Android 17 (avoid Vulkan HWUI crash)
+ro.hwui.use_vulkan=

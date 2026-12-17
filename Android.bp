@@ -5,6 +5,10 @@
 //
 
 soong_namespace {
+    imports: [
+        "hardware/mediatek",
+        "hardware/mediatek/libmtkperf_client",
+    ],
 }
 
 // InnovaTex: X669C tidak punya partisi /odm sungguhan (by-name tanpa odm,
@@ -25,4 +29,33 @@ prebuilt_etc {
     sub_dir: "vintf/manifest",
     vendor: true,
     installable: true,
+}
+
+// Framework compatibility matrices for levels 5 and 6 (stock X669C manifest
+// declares target-level="6", which Android 17 no longer generates).
+prebuilt_etc {
+    name: "compatibility_matrix.5.xml",
+    src: "vintf/fcm/compatibility_matrix.5.xml",
+    sub_dir: "vintf",
+}
+
+prebuilt_etc {
+    name: "compatibility_matrix.6.xml",
+    src: "vintf/fcm/compatibility_matrix.6.xml",
+    sub_dir: "vintf",
+}
+
+// Declares Soong config namespace used by hardware/mediatek/wlan/libwifi-hal-wrapper
+// so pre-Android-14 MTK legacy Wi-Fi HAL struct layout flags take effect.
+soong_config_module_type {
+    name: "x669c_mediatek_wifi_hal_cc_library_shared",
+    module_type: "cc_library_shared",
+    config_namespace: "mediatek_wifi_hal",
+    bool_variables: [
+        "use_pre_u_qpr2_struct",
+        "use_pre_baklava_qpr0_struct",
+    ],
+    properties: [
+        "cflags",
+    ],
 }
